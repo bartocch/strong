@@ -48,22 +48,26 @@ namespace strong_details {
 
     /** Returns true if the provided skill list contains a skill from the
      *  specified family. */
-    template <typename Family>
-    constexpr bool contains_family() {
-        return false;
-    }
+    template <typename Family, typename Skill>
+    struct contains_family {
+        static constexpr bool value() {
+            return false;
+        }
+    };
 
     template <typename Family, typename Skill, typename... Skills>
-    constexpr bool contains_family() {
-        // TODO: why do nested ifs work, but not a single expression like
-        // if constexpr(A && B)?
-        if constexpr (has_family_defined<Skill>) {
-            if constexpr (std::is_same_v<typename Skill::family, Family>) {
-                return true;
+    struct contains_family<Family, skills<Skill, Skills...>> {
+        static constexpr bool value() {
+            // TODO: why do nested ifs work, but not a single expression like
+            // if constexpr(A && B)?
+            if constexpr (has_family_defined<Skill>) {
+                if constexpr (std::is_same_v<typename Skill::family, Family>) {
+                    return true;
+                }
             }
+            return contains_family<Family, skills<Skills...>>::value();
         }
-        return contains_family<Family, Skills...>();
-    }
+    };
 
     template <typename T, typename... S>
     struct recursive_flatten {};
@@ -77,7 +81,8 @@ namespace strong_details {
               typename... OtherSkills>
         // Don't allow two skills from the same family to appear on the
         // flattened list.
-        requires(!contains_family<typename Skill::family, CurrentSkills...>())
+        requires(!contains_family<typename Skill::family,
+                                  skills<CurrentSkills...>>::value())
     struct recursive_flatten<skills<CurrentSkills...>, Skill, OtherSkills...> {
         // Move `Skills` to the output list and queue the remaining
         // skills and skill packs for processing.
@@ -96,12 +101,15 @@ namespace strong_details {
     };
 
 
+    /** Returns true if the full list of skills of the provided strong type
+     *  includes family `F`. */
     template <typename S, typename F>
     struct has_family {};
 
     template <typename F, typename T, typename Tag, typename... Skills>
     struct has_family<strong<T, Tag, Skills...>, F> {
-        constexpr static bool value = strong_details::contains_family<F, Skills...>();
+        constexpr static bool value = strong_details::contains_family<
+            F, typename skills<Skills...>::flatten_t>::value();
     };
 } // namespace strong_details
 
