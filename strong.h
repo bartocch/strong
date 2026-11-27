@@ -30,7 +30,7 @@ namespace strong_check {
 }
 
 template <typename S>
-concept is_strong_v = strong_check::is_strong<std::decay<S>>::value;
+concept is_strong_v = strong_check::is_strong<std::decay_t<S>>::value;
 
 template <typename S>
 using underlying_t = S::value_type;
