@@ -46,6 +46,27 @@ namespace strong_details {
         typename Skill::family;
     };
 
+    /** Satisfied iff `Skill` has a using declaration inside called 'needs'. */
+    template <typename Skill>
+    concept has_needs_defined = requires {
+        typename Skill::needs;
+    };
+
+    /** Returns the needs of `Skill`. If skill hasn't got any needs, then
+     *  returns an empty skill pack instead. */
+    template <typename Skill>
+    struct needs_or_empty_skill_pack {
+        using type = skills<>;
+    };
+
+    template <has_needs_defined Skill>
+    struct needs_or_empty_skill_pack<Skill> {
+        using type = Skill::needs;
+    };
+
+    template <typename Skill>
+    using needs_or_empty_skill_pack_t = needs_or_empty_skill_pack<Skill>::type;
+
     /** Returns true if the provided skill list contains a skill from the
      *  specified family. */
     template <typename Family, typename Skill>
@@ -101,6 +122,86 @@ namespace strong_details {
     };
 
 
+    template <typename T, typename... S>
+    struct recursive_add_deps {
+        using last_step = T;
+    };
+
+    template <typename T, typename... S>
+    using recursive_add_deps_t = recursive_add_deps<T, S...>::type;
+
+    template <typename... CurrentSkills>
+    struct recursive_add_deps<skills<CurrentSkills...>> {
+        using type = skills<CurrentSkills...>;  // Base case
+    };
+
+    template <typename... CurrentSkills, typename Dep, typename... OtherDeps>
+        // Check that there is a skill from the same family as `Dep` present.
+        requires(contains_family<typename Dep::family,
+                                 skills<CurrentSkills...>>::value())
+    struct recursive_add_deps<skills<CurrentSkills...>, Dep, OtherDeps...> {
+        // Skip `Dep` from being processed.
+        using type =
+            recursive_add_deps_t<skills<CurrentSkills...>, OtherDeps...>;
+    };
+
+    template <typename... CurrentSkills, typename Dep, typename... OtherDeps>
+        // Check that there ISN'T a skill from the same family as `Dep` present.
+        requires(!contains_family<typename Dep::family,
+                                  skills<CurrentSkills...>>::value())
+    struct recursive_add_deps<skills<CurrentSkills...>, Dep, OtherDeps...> {
+        // Add `Dep` as a dependency. Queue other dependencies for processing.
+        // Throw in dependencies of `Dep` last.
+        using type =
+            recursive_add_deps_t<skills<CurrentSkills..., Dep>, OtherDeps...,
+                                 needs_or_empty_skill_pack_t<Dep>>;
+    };
+
+    template <typename... CurrentSkills, typename... PackedDeps,
+              typename... OtherDeps>
+    struct recursive_add_deps<skills<CurrentSkills...>,
+                                  skills<PackedDeps...>, OtherDeps...> {
+        constexpr static int val = 5;
+        // Unpack `PackedDeps` and queue them for processing together
+        // with other dependencies.
+        using type = recursive_add_deps_t<skills<CurrentSkills...>,
+                                          PackedDeps..., OtherDeps...>;
+    };
+
+
+    template <typename T, typename... S>
+    struct first_level_deps {};
+
+    template <typename T, typename... S>
+    using first_level_deps_t = first_level_deps<T, S...>::type;
+
+    template <typename... CurrentDeps>
+    struct first_level_deps<skills<CurrentDeps...>> {
+        using type = skills<CurrentDeps...>;
+    };
+
+    template <typename... CurrentDeps, typename Skill, typename... OtherSkills>
+    struct first_level_deps<skills<CurrentDeps...>, Skill, OtherSkills...> {
+        using type = first_level_deps_t<
+            skills<CurrentDeps..., needs_or_empty_skill_pack_t<Skill>>,
+            OtherSkills...>;
+    };
+
+
+    template <typename T>
+    struct add_deps {};
+
+    template <typename T>
+    using add_deps_t = add_deps<T>::type;
+
+    template <typename... FlatSkills>
+    struct add_deps<skills<FlatSkills...>> {
+        using type =
+            recursive_add_deps_t<skills<FlatSkills...>,
+                                 first_level_deps_t<skills<>, FlatSkills...>>;
+    };
+
+
     /** Returns true if the full list of skills of the provided strong type
      *  includes family `F`. */
     template <typename S, typename F>
@@ -109,7 +210,7 @@ namespace strong_details {
     template <typename F, typename T, typename Tag, typename... Skills>
     struct has_family<strong<T, Tag, Skills...>, F> {
         constexpr static bool value = strong_details::contains_family<
-            F, typename skills<Skills...>::flatten_t>::value();
+            F, add_deps_t<typename skills<Skills...>::flatten_t>>::value();
     };
 } // namespace strong_details
 
@@ -149,8 +250,8 @@ public:
 };
 
 template <strong_details::strong_value T, typename Tag, typename... Skills>
-class strong : public skills<Skills...>::flatten_t
-                                       ::mixin_base<T, Tag, Skills...> {
+class strong : public strong_details::add_deps_t<typename skills<Skills...>::flatten_t>
+                                    ::mixin_base<T, Tag, Skills...> {
     T value_;
 
 public:
