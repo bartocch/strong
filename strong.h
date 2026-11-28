@@ -504,7 +504,7 @@ struct convertible_to {
     template <typename S>
     struct mixin {
         constexpr explicit operator Target() {
-            return Target(Conv(static_cast<S&>(*this)));
+            return Target(Conv(skill_access::get<S>(static_cast<S&>(*this))));
         }
     };
 };
@@ -515,11 +515,12 @@ struct divisible_by {
     template <typename S>
     struct mixin {
         constexpr friend Result operator/(const S& a, const Other& other) {
-            return Op(skill_access::get(a), other);
+            return Result(Op(skill_access::get(a), other));
         }
 
-        constexpr friend Result operator/(const S& a, const S& b) {
-            return Op(skill_access::get(a), skill_access::get(b));
+        constexpr friend Result operator/(const S& a, const Other& b)
+            requires is_strong_v<Other> {
+            return Result(Op(skill_access::get(a), skill_access::get(b)));
         }
     };
 };
