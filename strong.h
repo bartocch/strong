@@ -388,7 +388,7 @@ struct scalable {
     template <typename T>
     static constexpr bool accepts = requires(const Scalar& a, const T& b)
     {
-        { Op(a, b) } -> std::constructible_from<T>;
+        { a * b } -> std::same_as<T>;    // TODO: check if ok
     };
 
     template <typename S>
