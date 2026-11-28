@@ -132,21 +132,17 @@ struct skills {
 
 class skill_access {
 public:
-    // TODO: shouldn't compile when S isn't instance of strong
-    // Does this work? If not, `requires` should
     template <is_strong_v S>
     static underlying_t<S>& get(S& s) {
         return s.value_;
     }
 
-    // TODO: shouldn't compile when S isn't instance of strong
-    template <typename S>
+    template <is_strong_v S>
     static const underlying_t<S>& get(const S& s) {
         return s.value_;
     }
 
-    // TODO: shouldn't compile when S isn't instance of strong
-    template <typename S>
+    template <is_strong_v S>
     static underlying_t<S>&& get(S&& s) {
         return s.value_;
     }
