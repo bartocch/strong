@@ -227,19 +227,26 @@ namespace strong_details {
         constexpr static bool value = strong_details::contains_family<
             F, add_deps_t<flatten_t<skills<Skills...>>>>::value();
     };
+
+
+    template <typename S, typename SkillPack>
+    struct mixin_base_ {};
+
+    template <typename S, typename... Skills>
+    struct mixin_base_<S, skills<Skills...>> : Skills::template mixin<S>... {};
+
+    /** A base struct for the `strong` class to inherit skills from. */
+    template <typename S, typename... Skills>
+    struct mixin_base
+        : mixin_base_<S, add_deps_t<flatten_t<skills<Skills...>>>> {};
+
 } // namespace strong_details
 
 template <typename S, typename F>
 constexpr bool has_family_v = strong_details::has_family<S, F>::value;
 
-template <typename... PackSkills>
-struct skills {
-    /** A base struct for the `strong` class to inherit skills from.
-     *  Only works if `PackSkills` have been flattened. */
-    template <typename T, typename Tag, typename... Skills>
-    struct mixin_base
-        : PackSkills::template mixin<strong<T, Tag, Skills...>>... {};
-};
+template <typename... Skills>
+struct skills {};
 
 class skill_access {
 public:
@@ -260,8 +267,8 @@ public:
 };
 
 template <strong_details::strong_value T, typename Tag, typename... Skills>
-class strong : public strong_details::add_deps_t<strong_details::flatten_t<
-                   skills<Skills...>>>::mixin_base<T, Tag, Skills...> {
+class strong
+    : public strong_details::mixin_base<strong<T, Tag, Skills...>, Skills...> {
     T value_;
 
 public:
