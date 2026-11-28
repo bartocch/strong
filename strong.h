@@ -234,17 +234,17 @@ struct skills {
 class skill_access {
 public:
     template <is_strong_v S>
-    static underlying_t<S>& get(S& s) {
+    static constexpr underlying_t<S>& get(S& s) {
         return s.value_;
     }
 
     template <is_strong_v S>
-    static const underlying_t<S>& get(const S& s) {
+    static constexpr const underlying_t<S>& get(const S& s) {
         return s.value_;
     }
 
     template <is_strong_v S>
-    static underlying_t<S>&& get(S&& s) {
+    static constexpr underlying_t<S>&& get(S&& s) {
         return s.value_;
     }
 };
