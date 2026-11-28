@@ -52,6 +52,12 @@ namespace strong_details {
         typename Skill::needs;
     };
 
+    /** Satisfied iff `Skill` has a template inside called `accepts`. */
+    template <typename Skill, typename T>
+    concept has_accepts_defined = requires {
+        Skill::template accepts<T>;
+    };
+
     /** Returns the needs of `Skill`. If skill hasn't got any needs, then
      *  returns an empty skill pack instead. */
     template <typename Skill>
@@ -247,6 +253,36 @@ namespace strong_details {
     };
 
 
+    /** Verifies that values of type `T` are accepted by the provided skill. */
+    template <typename T, typename Skill>
+    struct verify_skill {
+        constexpr static bool value() {
+            if constexpr (has_accepts_defined<Skill, T>) {
+                return Skill::template accepts<T>;
+            } else {
+                return true;
+            }
+        }
+    };
+
+    template <typename T, typename Skill>
+    constexpr bool verify_skill_v = verify_skill<T, Skill>::value();
+
+
+    /** Returns true iff values of type `T` are supported by all skills in
+     *  skill pack `K`. */
+    template <typename T, typename K>
+    struct verify {};
+
+    template <typename T, typename K>
+    constexpr bool verify_v = verify<T, K>::value;
+
+    template <typename T, typename... Skills>
+    struct verify<T, skills<Skills...>> {
+        constexpr static bool value = (verify_skill_v<T, Skills> && ...);
+    };
+
+
     template <typename S, typename SkillPack>
     struct mixin_base_ {};
 
@@ -254,9 +290,11 @@ namespace strong_details {
     struct mixin_base_<S, skills<Skills...>> : Skills::template mixin<S>... {};
 
     /** A base struct for the `strong` class to inherit skills from. */
-    template <typename S, typename... Skills>
-    struct mixin_base
-        : mixin_base_<S, add_deps_t<flatten_t<skills<Skills...>>>> {};
+    template <typename T, typename Tag, typename... Skills>
+        requires(verify_v<T, add_deps_t<flatten_t<skills<Skills...>>>>)
+    struct mixin_base : mixin_base_<strong<T, Tag, Skills...>,
+                                    add_deps_t<flatten_t<skills<Skills...>>>> {
+    };
 
 } // namespace strong_details
 
@@ -285,8 +323,7 @@ public:
 };
 
 template <strong_details::strong_value T, typename Tag, typename... Skills>
-class strong
-    : public strong_details::mixin_base<strong<T, Tag, Skills...>, Skills...> {
+class strong : public strong_details::mixin_base<T, Tag, Skills...> {
     T value_;
 
 public:
