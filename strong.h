@@ -301,9 +301,10 @@ public:
 
     template <typename... Args>
     constexpr explicit strong(Args&&... args)
+        requires(!is_strong_v<Args> && ...)
         : value_(std::forward<Args>(args)...) {}
 
-    constexpr strong(strong& strong)
+    constexpr strong(const strong& strong)
         requires std::copy_constructible<T>
         : value_(strong.value_) {}
 
