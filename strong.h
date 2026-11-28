@@ -180,7 +180,6 @@ namespace strong_details {
               typename... OtherDeps>
     struct recursive_add_deps<skills<CurrentSkills...>,
                                   skills<PackedDeps...>, OtherDeps...> {
-        constexpr static int val = 5;
         // Unpack `PackedDeps` and queue them for processing together
         // with other dependencies.
         using type = recursive_add_deps_t<skills<CurrentSkills...>,
