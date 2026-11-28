@@ -90,6 +90,26 @@ namespace strong_details {
         }
     };
 
+
+    /** Returns true if `Skill` has a family and there is a skill with the
+     *  same family as `Skill` in the provided skill pack. */
+    template <typename Skill, typename SkillPack>
+    struct contains_family_of {
+        static constexpr bool value = false;
+    };
+
+    template <typename Skill, typename SkillPack>
+    constexpr bool contains_family_of_v =
+        contains_family_of<Skill, SkillPack>::value;
+
+    template <has_family_defined Skill, typename... PackedSkills>
+    struct contains_family_of<Skill, skills<PackedSkills...>> {
+        static constexpr bool value =
+            contains_family<typename Skill::family,
+                            skills<PackedSkills...>>::value();
+    };
+
+
     template <typename T, typename... S>
     struct recursive_flatten {};
 
@@ -102,8 +122,7 @@ namespace strong_details {
               typename... OtherSkills>
         // Don't allow two skills from the same family to appear on the
         // flattened list.
-        requires(!contains_family<typename Skill::family,
-                                  skills<CurrentSkills...>>::value())
+        requires(!contains_family_of_v<Skill, skills<CurrentSkills...>>)
     struct recursive_flatten<skills<CurrentSkills...>, Skill, OtherSkills...> {
         // Move `Skills` to the output list and queue the remaining
         // skills and skill packs for processing.
