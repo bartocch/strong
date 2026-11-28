@@ -202,6 +202,21 @@ namespace strong_details {
     };
 
 
+    /** Flattens the skill packs inside this skill pack.
+     *  Preserves the order in which skills appeared on the non-flattened list. */
+    template <typename T>
+    struct flatten {};
+
+    template <typename T>
+    using flatten_t = flatten<T>::type;
+
+    template <typename... Skills>
+    struct flatten<skills<Skills...>> {
+        using type =
+            strong_details::recursive_flatten<skills<>, Skills...>::type;
+    };
+
+
     /** Returns true if the full list of skills of the provided strong type
      *  includes family `F`. */
     template <typename S, typename F>
@@ -210,7 +225,7 @@ namespace strong_details {
     template <typename F, typename T, typename Tag, typename... Skills>
     struct has_family<strong<T, Tag, Skills...>, F> {
         constexpr static bool value = strong_details::contains_family<
-            F, add_deps_t<typename skills<Skills...>::flatten_t>>::value();
+            F, add_deps_t<flatten_t<skills<Skills...>>>>::value();
     };
 } // namespace strong_details
 
@@ -224,11 +239,6 @@ struct skills {
     template <typename T, typename Tag, typename... Skills>
     struct mixin_base
         : PackSkills::template mixin<strong<T, Tag, Skills...>>... {};
-
-    /** Flattens the skill packs inside this skill pack.
-     *  Preserves the order in which skills appeared on the non-flattened list. */
-    using flatten_t =
-        strong_details::recursive_flatten<skills<>, PackSkills...>::type;
 };
 
 class skill_access {
@@ -250,8 +260,8 @@ public:
 };
 
 template <strong_details::strong_value T, typename Tag, typename... Skills>
-class strong : public strong_details::add_deps_t<typename skills<Skills...>::flatten_t>
-                                    ::mixin_base<T, Tag, Skills...> {
+class strong : public strong_details::add_deps_t<strong_details::flatten_t<
+                   skills<Skills...>>>::mixin_base<T, Tag, Skills...> {
     T value_;
 
 public:
