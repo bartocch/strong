@@ -544,7 +544,7 @@ struct hashable_with {
 
     using needs = equality;
 
-    // wartość zwracana przez H musi być typu size_t lub konwertowalna do niego
+    // value returned by H must be of type size_t or convertible to size_t
     template <typename T>
     static constexpr bool accepts = requires(const T& v) {
         { H(v) } -> std::convertible_to<std::size_t>;
