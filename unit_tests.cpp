@@ -43,6 +43,43 @@ namespace example_skills_1 {
     };
 } // namespace example_skills_1
 
+namespace example_skills_2 {
+    struct odd_check;
+    struct even_check;
+
+    struct odd_check {
+        using needs = even_check;
+
+        template <typename S>
+        struct mixin {
+            constexpr bool is_odd(int n) {
+                if (n == 0) {
+                    return false;
+                }
+
+                S& self = static_cast<S&>(*this);
+                return self.is_even(n - 1);
+            }
+        };
+    };
+
+    struct even_check {
+        using needs = odd_check;
+
+        template <typename S>
+        struct mixin {
+            constexpr bool is_even(int n) {
+                if (n == 0) {
+                    return true;
+                }
+
+                S& self = static_cast<S&>(*this);
+                return self.is_odd(n - 1);
+            }
+        };
+    };
+} // namespace example_skills_2
+
 namespace example_classes {
     class example_class {
     public:
@@ -210,5 +247,18 @@ TEST_CASE("add_deps_t preserves skill order") {
 }
 
 TEST_CASE("strong supports cyclic dependencies") {
+    using namespace example_skills_2;
 
+    using even_odd = strong<int, struct even_odd_tag, even_check, odd_check>;
+    even_odd eo;
+
+    CHECK(eo.is_even(50));
+    CHECK(eo.is_even(20));
+    CHECK(!eo.is_even(25));
+    CHECK(!eo.is_even(13));
+
+    CHECK(!eo.is_odd(50));
+    CHECK(!eo.is_odd(20));
+    CHECK(eo.is_odd(25));
+    CHECK(eo.is_odd(13));
 }
