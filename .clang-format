@@ -24,4 +24,5 @@ PackConstructorInitializers: CurrentLine
 RemoveBracesLLVM: true
 NamespaceIndentation: All
 BreakTemplateDeclarations: Yes
+RequiresClausePosition: OwnLineWithBrace
 ...

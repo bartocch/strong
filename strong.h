@@ -10,27 +10,25 @@
 namespace strong_details {
     /** Satisfied iff values of type `T` are supported by `strong`. */
     template <typename T>
-    concept strong_value =
-        (std::is_arithmetic_v<T> ||
-         (std::is_class_v<T> &&
-          !std::is_abstract_v<T>) // non-abstract classes only
-         || std::is_pointer_v<T>) &&
-        !std::is_const_v<T> && !std::is_volatile_v<T>;
+    concept strong_value = (std::is_arithmetic_v<T> ||
+                            (std::is_class_v<T> && !std::is_abstract_v<T>) ||
+                            std::is_pointer_v<T>) &&
+                           !std::is_const_v<T> && !std::is_volatile_v<T>;
 } // namespace strong_details
 
 template <strong_details::strong_value T, typename Tag, typename... Skills>
 class strong;
 
-namespace strong_check {
+namespace strong_details {
     template <typename... S>
     struct is_strong : std::false_type {};
 
     template <typename... S>
     struct is_strong<strong<S...>> : std::true_type {};
-}
+} // namespace strong_details
 
 template <typename S>
-concept is_strong_v = strong_check::is_strong<std::decay_t<S>>::value;
+concept is_strong_v = strong_details::is_strong<std::decay_t<S>>::value;
 
 template <typename S>
 using underlying_t = S::value_type;
@@ -42,21 +40,15 @@ struct skills;
 namespace strong_details {
     /** Satisfied iff `Skill` has a using declaration inside called 'family'. */
     template <typename Skill>
-    concept has_family_defined = requires {
-        typename Skill::family;
-    };
+    concept has_family_defined = requires { typename Skill::family; };
 
     /** Satisfied iff `Skill` has a using declaration inside called 'needs'. */
     template <typename Skill>
-    concept has_needs_defined = requires {
-        typename Skill::needs;
-    };
+    concept has_needs_defined = requires { typename Skill::needs; };
 
     /** Satisfied iff `Skill` has a template inside called `accepts`. */
     template <typename Skill, typename T>
-    concept has_accepts_defined = requires {
-        Skill::template accepts<T>;
-    };
+    concept has_accepts_defined = requires { Skill::template accepts<T>; };
 
     /** Returns the needs of `Skill`. If skill hasn't got any needs, then
      *  returns an empty skill pack instead. */
@@ -88,9 +80,8 @@ namespace strong_details {
             // TODO: why do nested ifs work, but not a single expression like
             // if constexpr(A && B)?
             if constexpr (has_family_defined<Skill>) {
-                if constexpr (std::is_same_v<typename Skill::family, Family>) {
+                if constexpr (std::is_same_v<typename Skill::family, Family>)
                     return true;
-                }
             }
             return contains_family<Family, skills<Skills...>>::value();
         }
@@ -126,8 +117,8 @@ namespace strong_details {
 
     template <typename... CurrentSkills, typename Skill,
               typename... OtherSkills>
-        // Don't allow two skills from the same family to appear on the
-        // flattened list.
+    // Don't allow two skills from the same family to appear on the
+    // flattened list.
         requires(!contains_family_of_v<Skill, skills<CurrentSkills...>>)
     struct recursive_flatten<skills<CurrentSkills...>, Skill, OtherSkills...> {
         // Move `Skills` to the output list and queue the remaining
@@ -157,11 +148,11 @@ namespace strong_details {
 
     template <typename... CurrentSkills>
     struct recursive_add_deps<skills<CurrentSkills...>> {
-        using type = skills<CurrentSkills...>;  // Base case
+        using type = skills<CurrentSkills...>; // Base case
     };
 
     template <typename... CurrentSkills, typename Dep, typename... OtherDeps>
-        // Check that there is a skill from the same family as `Dep` present.
+    // Check that there is a skill from the same family as `Dep` present.
         requires(contains_family<typename Dep::family,
                                  skills<CurrentSkills...>>::value())
     struct recursive_add_deps<skills<CurrentSkills...>, Dep, OtherDeps...> {
@@ -171,7 +162,7 @@ namespace strong_details {
     };
 
     template <typename... CurrentSkills, typename Dep, typename... OtherDeps>
-        // Check that there ISN'T a skill from the same family as `Dep` present.
+    // Check that there ISN'T a skill from the same family as `Dep` present.
         requires(!contains_family<typename Dep::family,
                                   skills<CurrentSkills...>>::value())
     struct recursive_add_deps<skills<CurrentSkills...>, Dep, OtherDeps...> {
@@ -184,8 +175,8 @@ namespace strong_details {
 
     template <typename... CurrentSkills, typename... PackedDeps,
               typename... OtherDeps>
-    struct recursive_add_deps<skills<CurrentSkills...>,
-                                  skills<PackedDeps...>, OtherDeps...> {
+    struct recursive_add_deps<skills<CurrentSkills...>, skills<PackedDeps...>,
+                              OtherDeps...> {
         // Unpack `PackedDeps` and queue them for processing together
         // with other dependencies.
         using type = recursive_add_deps_t<skills<CurrentSkills...>,
@@ -227,7 +218,8 @@ namespace strong_details {
 
 
     /** Flattens the skill packs inside this skill pack.
-     *  Preserves the order in which skills appeared on the non-flattened list. */
+     *  Preserves the order in which skills appeared on the non-flattened list.
+     */
     template <typename T>
     struct flatten {};
 
@@ -236,8 +228,7 @@ namespace strong_details {
 
     template <typename... Skills>
     struct flatten<skills<Skills...>> {
-        using type =
-            strong_details::recursive_flatten<skills<>, Skills...>::type;
+        using type = recursive_flatten<skills<>, Skills...>::type;
     };
 
 
@@ -248,8 +239,9 @@ namespace strong_details {
 
     template <typename F, typename T, typename Tag, typename... Skills>
     struct has_family<strong<T, Tag, Skills...>, F> {
-        constexpr static bool value = strong_details::contains_family<
-            F, add_deps_t<flatten_t<skills<Skills...>>>>::value();
+        constexpr static bool value =
+            contains_family<F,
+                            add_deps_t<flatten_t<skills<Skills...>>>>::value();
     };
 
 
@@ -257,11 +249,10 @@ namespace strong_details {
     template <typename T, typename Skill>
     struct verify_skill {
         constexpr static bool value() {
-            if constexpr (has_accepts_defined<Skill, T>) {
+            if constexpr (has_accepts_defined<Skill, T>)
                 return Skill::template accepts<T>;
-            } else {
+            else
                 return true;
-            }
         }
     };
 
@@ -409,8 +400,7 @@ struct addable_with {
     using family = ops::addition;
 
     template <typename T>
-    static constexpr bool accepts = requires(const T& a, const T& b)
-    {
+    static constexpr bool accepts = requires(const T& a, const T& b) {
         { Op(a, b) } -> std::constructible_from<T>;
     };
 
@@ -436,9 +426,8 @@ struct scalable {
     using family = ops::scaling;
 
     template <typename T>
-    static constexpr bool accepts = requires(const Scalar& a, const T& b)
-    {
-        { a * b } -> std::same_as<T>;    // TODO: check if ok
+    static constexpr bool accepts = requires(const Scalar& a, const T& b) {
+        { a * b } -> std::same_as<T>; // TODO: check if ok
     };
 
     template <typename S>
@@ -534,19 +523,39 @@ template <auto H>
 struct hashable_with {
     using family = ops::hashing;
 
-    // TODO: check if correct
     using needs = equality;
+
+    // wartość zwracana przez H musi być typu size_t lub konwertowalna do niego
+    template <typename T>
+    static constexpr bool accepts = requires(const T& v) {
+        { H(v) } -> std::convertible_to<std::size_t>;
+    };
 
     template <typename S>
     struct mixin {
-        constexpr auto operator()(const S& s) const {
+        friend constexpr std::size_t strong_hash(const S& s) {
             return H(skill_access::get(s));
         }
     };
 };
 
+struct default_hash {
+    template <typename T>
+    constexpr std::size_t operator()(const T& val) const
+        requires(requires { std::hash<T>{}(val); }) {
+        return std::hash<T>{}(val);
+    }
+};
+
+using hashable = hashable_with<default_hash{}>;
+
 template <typename S>
-using hashable = hashable_with<std::hash<S>{}>;
+    requires is_strong_v<S> && has_family_v<S, ops::hashing>
+struct std::hash<S> {
+    static constexpr std::size_t operator()(const S& s) {
+        return strong_hash(s);
+    }
+};
 
 
 template <typename Target, auto Conv = std::identity{}>
