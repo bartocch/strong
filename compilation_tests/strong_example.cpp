@@ -200,14 +200,16 @@ int main() {
     meters f = 2.0 * a;
     assert(f == meters{6.0});
 
+#if CASENO == 1
     // Nie kompiluje się, próba dodawania wartości różnych typów.
-    // [[maybe_unused]] auto u = a + seconds{1.0};
-
+    [[maybe_unused]] auto u = a + seconds{1.0};
+#elif CASENO == 2
     // Nie kompiluje się, typ seconds nie umie porównywać.
-    // [[maybe_unused]] auto w = seconds{1.0} < seconds{2.0};
-
+    [[maybe_unused]] auto w = seconds{1.0} < seconds{2.0};
+#elif CASENO == 3
     // Nie kompiluje się, ponieważ konstruktor jest jawny.
-    // [[maybe_unused]] meters m = 3.0;
+    [[maybe_unused]] meters m = 3.0;
+#endif
 
     // Iloraz odległości i czasu jest prędkością.
     speed v = meters{100.0} / seconds{8.0};
@@ -254,34 +256,34 @@ int main() {
     os << c << ' ' << v << ' ' << d << ' ' << p;
     assert(os.str() == "7.5m 12.5m/s 10° usr/local/bin");
 
-#if CASENO == 1
+#if CASENO == 4
     // Nie kompiluje się, degrees nie ma umiejętności ordered.
     d < d;
-#elif CASENO == 2
+#elif CASENO == 5
     // Nie kompiluje się, degrees nie ma umiejętności readable.
     d.value();
-#elif CASENO == 3
+#elif CASENO == 6
     // Nie kompiluje się, meters nie ma umiejętności hashable.
     std::hash<meters>{}(a);
-#elif CASENO == 4
+#elif CASENO == 7
     // Nie kompiluje się, konwersja jest tylko jawna.
     [[maybe_unused]] radians x = degrees{90.0};
-#elif CASENO == 5
+#elif CASENO == 8
     // Nie kompiluje się, typ z const.
     strong<const int, struct t1> x;
-#elif CASENO == 6
+#elif CASENO == 9
     // Nie kompiluje się, typ z volatile.
     strong<volatile int, struct t1> x;
-#elif CASENO == 7
+#elif CASENO == 10
     // Nie kompiluje się, dwie umiejętności dodawania.
     strong<int, struct t2, addable, addable_with<std::minus<>{}>> y;
-#elif CASENO == 8
+#elif CASENO == 11
     // Nie kompiluje się, wartości std::string nie da się mnożyć przez liczbę.
     strong<std::string, struct t3, scalable<double>> z;
-#elif CASENO == 9
+#elif CASENO == 12
     // Nie kompiluje się, dwie umiejętności z rodziny ops::equality.
     strong<int, struct t4, equality, same_on_dial> h;
-#elif CASENO == 10
+#elif CASENO == 13
     // Nie kompiluje się, countable obsługuje tylko typy całkowite.
     strong<double, struct t5, countable> k;
 #endif
