@@ -239,11 +239,42 @@ TEST_CASE("size of strong is the same as raw type for all built-in skills") {
 }
 
 TEST_CASE("flatten_t preserves skill order") {
+    struct A;
+    struct B;
+    struct C;
+    struct D;
+    struct E;
+    struct F;
+    struct G;
+    struct H;
+    struct I;
+    struct J;
 
+    using list =
+        skills<A, skills<B, C>, D,
+               skills<E, skills<skills<F, G>>, H, skills<I, skills<J>>>>;
+
+    static_assert(std::is_same_v<strong_details::flatten_t<list>,
+                                 skills<A, B, C, D, E, F, G, H, I, J>>);
 }
 
-TEST_CASE("add_deps_t preserves skill order") {
+TEST_CASE("add_deps_t processes skills in the correct order") {
+    struct A;
+    struct B;
+    struct C;
+    struct D;
+    struct E;
+    struct F;
+    struct G;
 
+    struct A { using needs = skills<B, G>; };
+    struct B { using needs = C; };
+
+    struct D { using needs = E; };
+    struct E { using needs = F; };
+
+    static_assert(std::is_same_v<strong_details::add_deps_t<skills<A, B, D, E>>,
+                                 skills<A, B, D, E, G, C, F>>);
 }
 
 TEST_CASE("strong supports cyclic dependencies") {
