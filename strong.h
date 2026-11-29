@@ -132,9 +132,10 @@ namespace strong_details {
 
     template <typename... CurrentSkills, typename Skill,
               typename... OtherSkills>
-    // Don't allow two skills from the same family to appear on the
-    // flattened list.
-        requires(!contains_family_of_v<Skill, skills<CurrentSkills...>>)
+    // Don't allow two of the same skills or two skills from the same family to
+    // appear on the flattened list.
+        requires(!contains_family_of_v<Skill, skills<CurrentSkills...>> &&
+                 !contains_skill_v<Skill, skills<CurrentSkills...>>)
     struct recursive_flatten<skills<CurrentSkills...>, Skill, OtherSkills...> {
         // Move `Skills` to the output list and queue the remaining
         // skills and skill packs for processing.

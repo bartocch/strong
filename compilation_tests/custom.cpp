@@ -19,5 +19,10 @@ int main() {
     // Argument to skill_access::get must be strong
     with_val wv1;
     auto val1 = skill_access::get(wv1);
+#elif CASENO == 3
+    // Shouldn't compile:
+    // divisible_by is on the list twice
+    using broken_strong = strong<double, struct meters_tag, divisible_by<double, double>, divisible_by<double, double>>;
+    [[maybe_unused]] broken_strong strg(10.0);
 #endif
 }

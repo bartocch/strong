@@ -34,4 +34,4 @@ should_not_compile() {
 }
 
 should_not_compile strong_example.cpp 13
-should_not_compile custom.cpp 2
+should_not_compile custom.cpp 3
