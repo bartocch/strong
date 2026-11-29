@@ -7,6 +7,9 @@
 #include <type_traits>
 #include <utility>
 
+template <typename... Skills>
+struct skills {};
+
 namespace strong_details {
     /** Satisfied iff values of type `T` are supported by `strong`. */
     template <typename T>
@@ -25,19 +28,8 @@ namespace strong_details {
 
     template <typename... S>
     struct is_strong<strong<S...>> : std::true_type {};
-} // namespace strong_details
 
-template <typename S>
-concept is_strong_v = strong_details::is_strong<std::decay_t<S>>::value;
 
-template <typename S>
-using underlying_t = S::value_type;
-
-template <typename... PackSkills>
-struct skills;
-
-// TODO: merge namespaces
-namespace strong_details {
     /** Satisfied iff `Skill` has a using declaration inside called 'family'. */
     template <typename Skill>
     concept has_family_defined = requires { typename Skill::family; };
@@ -49,6 +41,7 @@ namespace strong_details {
     /** Satisfied iff `Skill` has a template inside called `accepts`. */
     template <typename Skill, typename T>
     concept has_accepts_defined = requires { Skill::template accepts<T>; };
+
 
     /** Returns the needs of `Skill`. If skill hasn't got any needs, then
      *  returns an empty skill pack instead. */
@@ -64,6 +57,7 @@ namespace strong_details {
 
     template <typename Skill>
     using needs_or_empty_skill_pack_t = needs_or_empty_skill_pack<Skill>::type;
+
 
     /** Returns true if the provided skill list contains a skill from the
      *  specified family. */
@@ -303,14 +297,18 @@ namespace strong_details {
     struct mixin_base : mixin_base_<strong<T, Tag, Skills...>,
                                     add_deps_t<flatten_t<skills<Skills...>>>> {
     };
-
 } // namespace strong_details
+
+
+template <typename S>
+concept is_strong_v = strong_details::is_strong<std::decay_t<S>>::value;
+
+template <typename S>
+using underlying_t = S::value_type;
 
 template <typename S, typename F>
 constexpr bool has_family_v = strong_details::has_family<S, F>::value;
 
-template <typename... Skills>
-struct skills {};
 
 class skill_access {
 public:
@@ -329,6 +327,7 @@ public:
         return s.value_;
     }
 };
+
 
 template <strong_details::strong_value T, typename Tag, typename... Skills>
 class strong : public strong_details::mixin_base<T, Tag, Skills...> {
@@ -382,6 +381,7 @@ public:
     constexpr strong& operator=(strong&& strong)
         requires std::is_trivially_copyable_v<T> = default;
 };
+
 
 namespace ops {
     struct access {};
@@ -600,4 +600,5 @@ struct divisible_by {
         }
     };
 };
+
 #endif // STRONG_STRONG_H
