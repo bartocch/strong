@@ -342,24 +342,37 @@ public:
         : value_(std::forward<Args>(args)...) {}
 
     constexpr strong(const strong& strong)
-        requires std::copy_constructible<T>
+        requires(!std::is_trivially_copyable_v<T> && std::copy_constructible<T>)
         : value_(strong.value_) {}
 
     constexpr strong(strong&& strong) noexcept
-        requires std::move_constructible<T>
+        requires(!std::is_trivially_copyable_v<T> && std::move_constructible<T>)
         : value_(std::move(strong.value_)) {}
 
     constexpr strong& operator=(const strong& other)
-        requires std::copyable<T> {
+        requires(!std::is_trivially_copyable_v<T> && std::copyable<T>) {
         value_ = other.value_;
         return *this;
     }
 
     constexpr strong& operator=(strong&& other) noexcept
-        requires std::movable<T> {
+        requires(!std::is_trivially_copyable_v<T> && std::movable<T>) {
         value_ = std::move(other.value_);
         return *this;
     }
+
+    // Constructors for maintaining trivial copyability
+    constexpr strong(const strong& strong)
+        requires std::is_trivially_copyable_v<T> = default;
+
+    constexpr strong(strong&& strong)
+        requires std::is_trivially_copyable_v<T> = default;
+
+    constexpr strong& operator=(const strong& strong)
+        requires std::is_trivially_copyable_v<T> = default;
+
+    constexpr strong& operator=(strong&& strong)
+        requires std::is_trivially_copyable_v<T> = default;
 };
 
 namespace ops {
