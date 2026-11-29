@@ -33,4 +33,5 @@ should_not_compile() {
     echo ">> Compilation failed for all cases."
 }
 
-should_not_compile strong_example.cpp 10
+should_not_compile strong_example.cpp 13
+should_not_compile custom.cpp 3
