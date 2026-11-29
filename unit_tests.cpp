@@ -186,7 +186,7 @@ TEST_CASE("size of strong is the same as raw type for all built-in skills") {
         equality,
         ordered,
         printable<"placeholder">,
-        //hashable      // TODO
+        hashable,
         convertible_to<int>
     >;
 
