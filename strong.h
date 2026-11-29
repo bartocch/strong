@@ -1,5 +1,5 @@
-#ifndef STRONG_STRONG_H
-#define STRONG_STRONG_H
+#ifndef STRONG_H
+#define STRONG_H
 
 #include <algorithm>
 #include <functional>
@@ -597,4 +597,4 @@ struct divisible_by {
     };
 };
 
-#endif // STRONG_STRONG_H
+#endif // STRONG_H
