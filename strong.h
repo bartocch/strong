@@ -71,8 +71,6 @@ namespace strong_details {
     template <typename Family, typename Skill, typename... Skills>
     struct contains_family<Family, skills<Skill, Skills...>> {
         static constexpr bool value() {
-            // TODO: why do nested ifs work, but not a single expression like
-            // if constexpr(A && B)?
             if constexpr (has_family_defined<Skill>) {
                 if constexpr (std::is_same_v<typename Skill::family, Family>)
                     return true;
@@ -444,7 +442,7 @@ struct scalable {
 
     template <typename T>
     static constexpr bool accepts = requires(const Scalar& a, const T& b) {
-        { a * b } -> std::same_as<T>; // TODO: check if ok
+        { a * b } -> std::same_as<T>;
     };
 
     template <typename S>
@@ -466,8 +464,6 @@ struct scalable {
             self = self * s;
             return self;
         }
-
-        // TODO: *= the other way?
 
         constexpr S& operator/=(const Scalar& s) {
             auto& self = static_cast<S&>(*this);
