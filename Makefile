@@ -4,10 +4,14 @@ CXX_FLAGS = $(CXX_FLAGS_FINAL)
 
 .PHONY: all, clean
 
-all: strong_example
+all: unit_tests strong_example
 
 clean:
+	rm -f unit_tests
 	rm -f strong_example
+
+unit_tests: unit_tests.cpp strong.h
+	g++ $(CXX_FLAGS) unit_tests.cpp -o unit_tests
 
 strong_example: strong_example.cpp strong.h
 	g++ $(CXX_FLAGS) strong_example.cpp -o strong_example
