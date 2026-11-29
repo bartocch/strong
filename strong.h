@@ -193,6 +193,9 @@ namespace strong_details {
     };
 
 
+    /** Builds a list containing dependencies of skills in `S`, starting with
+     *  the list provided via `T`.
+     *  Dependencies of dependencies are not added to the list. */
     template <typename T, typename... S>
     struct first_level_deps {};
 
@@ -212,6 +215,9 @@ namespace strong_details {
     };
 
 
+    /** Returns the provided skill pack `T`, but with dependencies of each
+     *  skill recursively added.
+     *  Assuming skill pack `T` has been flattened beforehand. */
     template <typename T>
     struct add_deps {};
 
@@ -227,8 +233,8 @@ namespace strong_details {
 
 
     /** Flattens the skill packs inside this skill pack.
-     *  Preserves the order in which skills appeared on the non-flattened list.
-     */
+     *  Preserves the order in which skills appeared on the non-flattened
+     *  list. */
     template <typename T>
     struct flatten {};
 
@@ -242,7 +248,7 @@ namespace strong_details {
 
 
     /** Returns true if the full list of skills of the provided strong type
-     *  includes family `F`. */
+     *  includes a skill from the family `F`. */
     template <typename S, typename F>
     struct has_family {};
 
