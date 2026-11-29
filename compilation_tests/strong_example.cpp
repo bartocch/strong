@@ -196,15 +196,6 @@ int main() {
     meters f = 2.0 * a;
     assert(f == meters{6.0});
 
-    // Nie kompiluje się, próba dodawania wartości różnych typów.
-    // [[maybe_unused]] auto u = a + seconds{1.0};
-
-    // Nie kompiluje się, typ seconds nie umie porównywać.
-    // [[maybe_unused]] auto w = seconds{1.0} < seconds{2.0};
-
-    // Nie kompiluje się, ponieważ konstruktor jest jawny.
-    // [[maybe_unused]] meters m = 3.0;
-
     // Iloraz odległości i czasu jest prędkością.
     speed v = meters{100.0} / seconds{8.0};
     assert(v == speed{12.5});
@@ -248,6 +239,25 @@ int main() {
     os << c << ' ' << v << ' ' << d << ' ' << p;
     assert(os.str() == "7.5m 12.5m/s 10° usr/local/bin");
 
+    // check recursive packs
+    using pack1 = skills<>;
+    using pack2 = skills<pack1, pack1>;
+    using pack3 = skills<pack2, pack1>;
+    using pack4 = skills<pack3, pack3, pack3, addable>;
+    using pack5 = skills<pack4, pack3, pack3>;
+
+    using hashable_int = strong<int, struct hashable_int_t, hashable, pack5>;
+    auto hi1 = hashable_int{1};
+    // addition got unpacked
+    assert(hi1 + hi1 == hashable_int{2});
+
+    // strong has should equal int hash
+    assert(std::hash<hashable_int>{}(hi1) == std::hash<int>{}(1));
+
+    // cv strong is still strong
+    assert(is_strong_v<const volatile hashable_int>);
+
+
 #if CASENO == 1
     // Nie kompiluje się, degrees nie ma umiejętności ordered.
     d < d;
@@ -278,5 +288,16 @@ int main() {
 #elif CASENO == 10
     // Nie kompiluje się, countable obsługuje tylko typy całkowite.
     strong<double, struct t5, countable> k;
+#elif CASENO == 11
+    // Nie kompiluje się, próba dodawania wartości różnych typów.
+    [[maybe_unused]] auto u = a + seconds{1.0};
+#elif CASENO == 12
+    // Nie kompiluje się, typ seconds nie umie porównywać.
+    [[maybe_unused]] auto w = seconds{1.0} < seconds{2.0};
+#elif CASENO == 13
+    // Nie kompiluje się, ponieważ konstruktor jest jawny.
+    [[maybe_unused]] meters m = 3.0;
+#elif CASENO == 13
+
 #endif
 }
