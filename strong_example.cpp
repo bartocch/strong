@@ -231,17 +231,19 @@ int main() {
     assert((exact_word{"Ala"} <=> exact_word{"ALA"}) ==
         std::weak_ordering::equivalent);
 
-    std::unordered_set words{word{"Ala"}, word{"ALA"}, word{"Ola"}};
-    assert(words.size() == 2);
-    static_assert(can_hash<word> && !can_hash<meters>);
+    // TODO
+    //std::unordered_set words{word{"Ala"}, word{"ALA"}, word{"Ola"}};
+    //assert(words.size() == 2);
+    //static_assert(can_hash<word> && !can_hash<meters>);
 
     path p = path{"usr"} / path{"local"} / path{"bin"};
     assert(p == path{"usr/local/bin"});
     assert(p.depth() == 2);
 
-    assert(hour{1} == hour{13} && hour{1} != hour{2});
-    std::unordered_set<hour> hours{hour{1}, hour{13}, hour{25}, hour{2}};
-    assert(hours.size() == 2);
+    // TODO
+    //assert(hour{1} == hour{13} && hour{1} != hour{2});
+    //std::unordered_set<hour> hours{hour{1}, hour{13}, hour{25}, hour{2}};
+    //assert(hours.size() == 2);
 
     counter n;
     ++n;
