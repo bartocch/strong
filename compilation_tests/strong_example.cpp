@@ -298,15 +298,5 @@ int main() {
 #elif CASENO == 13
     // Nie kompiluje się, countable obsługuje tylko typy całkowite.
     strong<double, struct t5, countable> k;
-#elif CASENO == 11
-    // Nie kompiluje się, próba dodawania wartości różnych typów.
-    [[maybe_unused]] auto u = a + seconds{1.0};
-#elif CASENO == 12
-    // Nie kompiluje się, typ seconds nie umie porównywać.
-    [[maybe_unused]] auto w = seconds{1.0} < seconds{2.0};
-#elif CASENO == 13
-    // Nie kompiluje się, ponieważ konstruktor jest jawny.
-    [[maybe_unused]] meters m = 3.0;
-#elif CASENO == 13
 #endif
 }
