@@ -1,5 +1,8 @@
 #include "strong.h"
 
+#include <climits>
+#include <iostream>
+
 #ifdef NDEBUG
 #undef NDEBUG
 #endif
@@ -247,6 +250,25 @@ int main() {
     std::ostringstream os;
     os << c << ' ' << v << ' ' << d << ' ' << p;
     assert(os.str() == "7.5m 12.5m/s 10° usr/local/bin");
+
+    // check recursive unpacking
+    using pack1 = skills<>;
+    using pack2 = skills<pack1, pack1>;
+    using pack3 = skills<pack2, pack1>;
+    using pack4 = skills<pack3, pack3, pack3, addable>;
+    using pack5 = skills<pack4, pack3, pack3>;
+
+    using hashable_int = strong<int, struct hashable_int_t, hashable, pack5>;
+    auto hi1 = hashable_int{1};
+    // addition got unpacked
+    assert(hi1 + hi1 == hashable_int{2});
+
+    // strong has should equal int hash
+    assert(std::hash<hashable_int>{}(hi1) == std::hash<int>{}(1));
+
+    // cv strong is still strong
+    assert(is_strong_v<const volatile hashable_int>);
+
 
     // Nie kompiluje się, degrees nie ma umiejętności ordered.
     // d < d;

@@ -571,7 +571,7 @@ using hashable = hashable_with<default_hash{}>;
 template <typename S>
     requires is_strong_v<S> && has_family_v<S, ops::hashing>
 struct std::hash<S> {
-    static constexpr std::size_t operator()(const S& s) {
+    constexpr std::size_t operator()(const S& s) const {
         return strong_hash(s);
     }
 };
@@ -592,7 +592,8 @@ template <typename Other, typename Result, auto Op = std::divides{}>
 struct divisible_by {
     template <typename S>
     struct mixin {
-        constexpr friend Result operator/(const S& a, const Other& other) {
+        constexpr friend Result operator/(const S& a, const Other& other)
+            requires(!is_strong_v<Other>) {
             return Result(Op(skill_access::get(a), other));
         }
 
