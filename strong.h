@@ -107,6 +107,21 @@ namespace strong_details {
     };
 
 
+    /** Returns true if skill pack `K` contains `Skill`. */
+    template <typename Skill, typename K>
+    struct contains_skill {};
+
+    template <typename Skill, typename K>
+    constexpr bool contains_skill_v = contains_skill<Skill, K>::value();
+
+    template <typename Skill, typename... Skills>
+    struct contains_skill<Skill, skills<Skills...>> {
+        static constexpr bool value() {
+            return (std::is_same_v<Skill, Skills> || ...);
+        }
+    };
+
+
     template <typename T, typename... S>
     struct recursive_flatten {};
 
@@ -152,9 +167,10 @@ namespace strong_details {
     };
 
     template <typename... CurrentSkills, typename Dep, typename... OtherDeps>
-    // Check that there is a skill from the same family as `Dep` present.
-        requires(contains_family<typename Dep::family,
-                                 skills<CurrentSkills...>>::value())
+    // Case when there already is a skill from the same family as `Dep`
+    // or when `Dep` is already present in `CurrentSkills`.
+        requires contains_family_of_v<Dep, skills<CurrentSkills...>> ||
+                 contains_skill_v<Dep, skills<CurrentSkills...>>
     struct recursive_add_deps<skills<CurrentSkills...>, Dep, OtherDeps...> {
         // Skip `Dep` from being processed.
         using type =
@@ -162,9 +178,9 @@ namespace strong_details {
     };
 
     template <typename... CurrentSkills, typename Dep, typename... OtherDeps>
-    // Check that there ISN'T a skill from the same family as `Dep` present.
-        requires(!contains_family<typename Dep::family,
-                                  skills<CurrentSkills...>>::value())
+    // Opposite case to the one above.
+        requires(!contains_family_of_v<Dep, skills<CurrentSkills...>> &&
+                 !contains_skill_v<Dep, skills<CurrentSkills...>>)
     struct recursive_add_deps<skills<CurrentSkills...>, Dep, OtherDeps...> {
         // Add `Dep` as a dependency. Queue other dependencies for processing.
         // Throw in dependencies of `Dep` last.
