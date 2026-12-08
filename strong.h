@@ -544,12 +544,6 @@ struct hashable_with {
 
     using needs = equality;
 
-    // value returned by H must be of type size_t or convertible to size_t
-    template <typename T>
-    static constexpr bool accepts = requires(const T& v) {
-        { H(v) } -> std::convertible_to<std::size_t>;
-    };
-
     template <typename S>
     struct mixin {
         friend constexpr std::size_t strong_hash(const S& s) {
