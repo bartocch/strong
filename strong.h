@@ -349,7 +349,8 @@ public:
 
     template <typename... Args>
     constexpr explicit strong(Args&&... args)
-        requires(!is_strong_v<Args> && ...)
+        requires((!is_strong_v<Args> && ...) &&
+                 std::constructible_from<T, Args...>)
         : value_(std::forward<Args>(args)...) {}
 
     constexpr strong(const strong& strong)
@@ -543,12 +544,6 @@ struct hashable_with {
     using family = ops::hashing;
 
     using needs = equality;
-
-    // value returned by H must be of type size_t or convertible to size_t
-    template <typename T>
-    static constexpr bool accepts = requires(const T& v) {
-        { H(v) } -> std::convertible_to<std::size_t>;
-    };
 
     template <typename S>
     struct mixin {
