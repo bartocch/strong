@@ -349,7 +349,8 @@ public:
 
     template <typename... Args>
     constexpr explicit strong(Args&&... args)
-        requires(!is_strong_v<Args> && ...)
+        requires((!is_strong_v<Args> && ...) &&
+                 std::constructible_from<T, Args...>)
         : value_(std::forward<Args>(args)...) {}
 
     constexpr strong(const strong& strong)
